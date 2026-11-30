@@ -25,6 +25,9 @@ class WorkoutCheckinExerciseSetResource extends JsonResource
 			// Mini-séries internas da técnica (Cluster Set, Muscle Round...), como
 			// prescritas no dia do treino. Nulo quando a série não usa blocos.
 			'planned_technique_blocks' => $this->planned_technique_blocks,
+			// Sub-cargas executadas em cada bloco. Quando presentes, carga e reps
+			// da série acima são o resumo delas (maior carga, soma das reps).
+			'performed_technique_blocks' => $this->performed_technique_blocks,
 			'notes' => $this->notes,
 		];
 	}

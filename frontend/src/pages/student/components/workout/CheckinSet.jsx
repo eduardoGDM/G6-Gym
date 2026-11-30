@@ -8,10 +8,13 @@ import { Textarea } from "../../../../components/ui/textarea";
 import { cn } from "../../../../lib/utils";
 import {
   canCompleteSet,
+  formatBlocksSummary,
   formatSetSummary,
   formatWeight,
+  hasBlocks,
   hasValue,
 } from "../../utils/workoutCheckin";
+import CheckinBlocks from "./CheckinBlocks";
 import PrescriptionInfo from "./PrescriptionInfo";
 
 const roundTo = (value, precision) => {
@@ -60,7 +63,9 @@ function GiantField({
   const applyStep = (direction) => {
     const raw = hasValue(field.value) ? Number(field.value) : NaN;
     const base = Number.isNaN(raw) ? 0 : raw;
-    const next = String(roundTo(Math.max(0, base + direction * step), precision));
+    const next = String(
+      roundTo(Math.max(0, base + direction * step), precision),
+    );
 
     onStep?.(field.value, next);
     field.onChange(next);
@@ -154,14 +159,25 @@ export default function CheckinSet({
   const [detailsOpen, setDetailsOpen] = useState(false);
 
   const base = `exercises.${exerciseIndex}.sets.${setIndex}`;
-  const [weight, repetitions] = useWatch({
+  const [weight, repetitions, blocks] = useWatch({
     control,
-    name: [`${base}.performed_weight`, `${base}.performed_repetitions`],
+    name: [
+      `${base}.performed_weight`,
+      `${base}.performed_repetitions`,
+      `${base}.blocks`,
+    ],
   });
 
+  // Série em blocos (Cluster, Muscle Round...): registro por sub-carga.
+  const withBlocks = hasBlocks(set);
+
   const setNumber = set.set_number;
-  const summary = formatSetSummary(weight, repetitions);
-  const target = formatSetSummary(set.planned_weight, set.planned_repetitions);
+  const summary = withBlocks
+    ? formatBlocksSummary(blocks)
+    : formatSetSummary(weight, repetitions);
+  const target = withBlocks
+    ? `${set.planned_blocks.length} blocos · ${set.planned_repetitions}`
+    : formatSetSummary(set.planned_weight, set.planned_repetitions);
   const lastSummary = lastSet
     ? formatSetSummary(lastSet.performed_weight, lastSet.performed_repetitions)
     : null;
@@ -175,8 +191,11 @@ export default function CheckinSet({
     !canCompleteSet({
       performed_weight: weight,
       performed_repetitions: repetitions,
+      blocks: withBlocks ? blocks : null,
     });
-  const blockedReason = "Informe carga e reps para marcar";
+  const blockedReason = withBlocks
+    ? "Informe carga e reps de todos os blocos"
+    : "Informe carga e reps para marcar";
 
   // O histórico completo só é oferecido na série Válida: é a série que carrega
   // a progressão. Aquecimento e reconhecimento já vêm pré-preenchidos.
@@ -306,77 +325,92 @@ export default function CheckinSet({
         </div>
       ) : null}
 
-      <div className="mt-5">
-        <Label
-          htmlFor={`${base}.performed_weight`}
-          className="text-muted-foreground ficha-label"
-        >
-          Carga
-        </Label>
-        <div className="mt-1.5">
-          <Controller
-            control={control}
-            name={`${base}.performed_weight`}
-            render={({ field, fieldState }) => (
-              <GiantField
-                id={`${base}.performed_weight`}
-                field={field}
-                fieldState={fieldState}
-                ghost={
-                  hasValue(field.value) ? null : formatWeight(set.planned_weight)
-                }
-                unit="kg"
-                size="clamp(3.25rem, 13vw, 5.5rem)"
-                step={2.5}
-                precision={2}
-                inputMode="decimal"
-                onStep={(previous, next) =>
-                  onWeightChange(setIndex, previous, next)
-                }
-                stepLabels={{
-                  down: "Diminuir 2,5 quilos",
-                  up: "Aumentar 2,5 quilos",
-                }}
+      {withBlocks ? (
+        <CheckinBlocks
+          base={base}
+          control={control}
+          plannedBlocks={set.planned_blocks}
+          onWeightChange={(blockIndex, previous, next) =>
+            onWeightChange(setIndex, previous, next, blockIndex)
+          }
+        />
+      ) : (
+        <>
+          <div className="mt-5">
+            <Label
+              htmlFor={`${base}.performed_weight`}
+              className="text-muted-foreground ficha-label"
+            >
+              Carga
+            </Label>
+            <div className="mt-1.5">
+              <Controller
+                control={control}
+                name={`${base}.performed_weight`}
+                render={({ field, fieldState }) => (
+                  <GiantField
+                    id={`${base}.performed_weight`}
+                    field={field}
+                    fieldState={fieldState}
+                    ghost={
+                      hasValue(field.value)
+                        ? null
+                        : formatWeight(set.planned_weight)
+                    }
+                    unit="kg"
+                    size="clamp(3.25rem, 13vw, 5.5rem)"
+                    step={2.5}
+                    precision={2}
+                    inputMode="decimal"
+                    onStep={(previous, next) =>
+                      onWeightChange(setIndex, previous, next)
+                    }
+                    stepLabels={{
+                      down: "Diminuir 2,5 quilos",
+                      up: "Aumentar 2,5 quilos",
+                    }}
+                  />
+                )}
               />
-            )}
-          />
-        </div>
-      </div>
+            </div>
+          </div>
 
-      <div className="mt-6 border-t border-border pt-4">
-        <Label
-          htmlFor={`${base}.performed_repetitions`}
-          className="text-muted-foreground ficha-label"
-        >
-          Repetições
-        </Label>
-        <div className="mt-1.5">
-          <Controller
-            control={control}
-            name={`${base}.performed_repetitions`}
-            render={({ field, fieldState }) => (
-              <GiantField
-                id={`${base}.performed_repetitions`}
-                field={field}
-                fieldState={fieldState}
-                ghost={
-                  hasValue(field.value)
-                    ? null
-                    : (set.planned_repetitions ?? null)
-                }
-                size="clamp(2.5rem, 9vw, 3.5rem)"
-                step={1}
-                precision={0}
-                inputMode="numeric"
-                stepLabels={{
-                  down: "Diminuir uma repetição",
-                  up: "Aumentar uma repetição",
-                }}
+          <div className="mt-6 border-t border-border pt-4">
+            <Label
+              htmlFor={`${base}.performed_repetitions`}
+              className="text-muted-foreground ficha-label"
+            >
+              Repetições
+            </Label>
+            <div className="mt-1.5">
+              <Controller
+                control={control}
+                name={`${base}.performed_repetitions`}
+                render={({ field, fieldState }) => (
+                  <GiantField
+                    id={`${base}.performed_repetitions`}
+                    field={field}
+                    fieldState={fieldState}
+                    ghost={
+                      hasValue(field.value)
+                        ? null
+                        : (set.planned_repetitions ?? null)
+                    }
+                    size="clamp(2.5rem, 9vw, 3.5rem)"
+                    step={1}
+                    precision={0}
+                    inputMode="numeric"
+                    stepLabels={{
+                      down: "Diminuir uma repetição",
+                      up: "Aumentar uma repetição",
+                    }}
+                  />
+                )}
               />
-            )}
-          />
-        </div>
-      </div>
+            </div>
+          </div>
+        </>
+      )}
 
       {markBlocked ? (
         <p className="mt-5 text-center text-muted-foreground ficha-label">

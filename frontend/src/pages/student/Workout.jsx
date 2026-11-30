@@ -268,7 +268,9 @@ export default function Workout() {
     // aluno informou. Desmarcar uma série encerra a contagem.
     if (completed) {
       const planned = Number(
-        getValues(`exercises.${exerciseIndex}.sets.${setIndex}.planned_rest_time`),
+        getValues(
+          `exercises.${exerciseIndex}.sets.${setIndex}.planned_rest_time`,
+        ),
       );
 
       setRest(planned > 0 ? { seconds: planned, key: Date.now() } : null);
@@ -290,14 +292,40 @@ export default function Workout() {
   // Mudou a carga de uma série: as séries seguintes ainda não feitas que tinham
   // a mesma carga acompanham. Séries com carga diferente (pirâmide) ficam como
   // estão.
-  const handleWeightChange = (exerciseIndex, setIndex, previous, next) => {
+  //
+  // Com `blockIndex`, a mudança é numa sub-carga (bloco de Cluster, Muscle
+  // Round...): mesma regra, dentro da série — os blocos seguintes que tinham a
+  // mesma carga acompanham, e um drop já anotado fica como está.
+  const handleWeightChange = (
+    exerciseIndex,
+    setIndex,
+    previous,
+    next,
+    blockIndex,
+  ) => {
+    if (blockIndex !== undefined) {
+      const base = `exercises.${exerciseIndex}.sets.${setIndex}.blocks`;
+      const blocks = getValues(base) || [];
+
+      blocks.forEach((block, index) => {
+        if (index <= blockIndex) return;
+        if (!sameNumber(block?.weight, previous)) return;
+
+        setValue(`${base}.${index}.weight`, next);
+      });
+      return;
+    }
+
     const sets = getValues(`exercises.${exerciseIndex}.sets`) || [];
 
     sets.forEach((set, index) => {
       if (index <= setIndex || set.completed) return;
       if (!sameNumber(set.performed_weight, previous)) return;
 
-      setValue(`exercises.${exerciseIndex}.sets.${index}.performed_weight`, next);
+      setValue(
+        `exercises.${exerciseIndex}.sets.${index}.performed_weight`,
+        next,
+      );
     });
   };
 
@@ -371,7 +399,9 @@ export default function Workout() {
     }
 
     if (countSets(data.exercises).done === 0) {
-      toast.error("Marque ao menos uma série como feita para concluir o treino.");
+      toast.error(
+        "Marque ao menos uma série como feita para concluir o treino.",
+      );
       return;
     }
 

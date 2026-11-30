@@ -13,8 +13,71 @@ const emptyToNull = (value) => (hasValue(value) ? value : null);
  * flexão), valor legítimo, e `!0` travaria o aluno justamente nesses exercícios.
  */
 export const canCompleteSet = (set) =>
-  hasValue(set?.performed_weight) && hasValue(set?.performed_repetitions);
+  hasBlocks(set)
+    ? set.blocks.every(
+        (block) => hasValue(block?.weight) && hasValue(block?.repetitions),
+      )
+    : hasValue(set?.performed_weight) && hasValue(set?.performed_repetitions);
 
+// ── Sub-cargas: séries em blocos (Cluster, Muscle Round, Rest Pause...) ────
+
+/** A série é registrada bloco a bloco (sub-cargas)? */
+export const hasBlocks = (set) =>
+  Array.isArray(set?.blocks) && set.blocks.length > 0;
+
+const BLOCK_REPETITIONS_REGEX = /^\d+(x\d+)+$/;
+
+/**
+ * Blocos prescritos da série. Vêm de `technique_blocks`; em treinos antigos,
+ * montados antes dos blocos existirem, são deduzidos das reps "4x4x4" quando a
+ * série tem técnica avançada. null = série comum, registrada com um valor só.
+ */
+export const resolvePlannedBlocks = (series) => {
+  if (
+    Array.isArray(series?.technique_blocks) &&
+    series.technique_blocks.length
+  ) {
+    return series.technique_blocks.map((block) => ({
+      weight: block?.weight ?? null,
+      repetitions: block?.repetitions ?? null,
+    }));
+  }
+
+  const repetitions = String(series?.repetitions ?? "");
+  if (series?.advanced_technique && BLOCK_REPETITIONS_REGEX.test(repetitions)) {
+    return repetitions
+      .split("x")
+      .map((reps) => ({ weight: null, repetitions: Number(reps) }));
+  }
+
+  return null;
+};
+
+/**
+ * Resumo da série a partir das sub-cargas, igual ao que o backend grava:
+ * maior carga e soma das reps (100×4 · 100×4 · 90×4 → 100 kg × 12).
+ */
+export const summarizeBlocks = (blocks = []) => {
+  const weights = blocks
+    .map((b) => b?.weight)
+    .filter(hasValue)
+    .map(Number);
+  const reps = blocks
+    .map((b) => b?.repetitions)
+    .filter(hasValue)
+    .map(Number);
+
+  return {
+    weight: weights.length ? Math.max(...weights) : null,
+    repetitions: reps.length
+      ? reps.reduce((sum, value) => sum + value, 0)
+      : null,
+  };
+};
+
+// Leitura "100×4 · 100×4 · 90×4" das sub-cargas — compartilhada com os
+// históricos, por isso mora em lib/format.
+export { formatBlocksSummary } from "../../../lib/format";
 
 // Carga vem como decimal em string ("30.00"); exibimos sem casas supérfluas e
 // no padrão pt-BR ("82,5").
@@ -97,6 +160,28 @@ export const buildCheckinPayload = (workoutId, data, { completed } = {}) => ({
       // prescrição e não podem ser registrados como executados.
       const done = isSetDone(set);
 
+      // Série em blocos: as sub-cargas são o registro; carga e reps da série
+      // vão como resumo (o backend recalcula o mesmo resumo a partir delas).
+      if (hasBlocks(set)) {
+        const summary = summarizeBlocks(set.blocks);
+
+        return {
+          set_number: set.set_number,
+          performed_weight: done ? summary.weight : null,
+          performed_repetitions: done ? summary.repetitions : null,
+          performed_technique_blocks: done
+            ? set.blocks.map((block) => ({
+                weight: emptyToNull(block?.weight),
+                repetitions: emptyToNull(block?.repetitions),
+              }))
+            : null,
+          performed_rest_time: done
+            ? emptyToNull(set.performed_rest_time)
+            : null,
+          notes: emptyToNull(set.notes),
+        };
+      }
+
       return {
         set_number: set.set_number,
         performed_weight: done ? emptyToNull(set.performed_weight) : null,
@@ -110,7 +195,10 @@ export const buildCheckinPayload = (workoutId, data, { completed } = {}) => ({
   })),
 });
 
-export const buildExerciseDefaults = (workoutExercises = [], checkin = null) => {
+export const buildExerciseDefaults = (
+  workoutExercises = [],
+  checkin = null,
+) => {
   const checkinByExerciseId = new Map(
     (checkin?.exercises || []).map((item) => [item.exercise_id, item]),
   );
@@ -139,6 +227,21 @@ export const buildExerciseDefaults = (workoutExercises = [], checkin = null) => 
           // Só pré-preenchemos quando a prescrição é um número único.
           const isSingleNumberReps = /^\d+$/.test(String(s.repetitions ?? ""));
 
+          // Sub-cargas: um par carga/reps por bloco. Retomando um check-in,
+          // vale o que foi registrado; senão, a prescrição de cada bloco (carga
+          // do bloco ou da série, reps do bloco) como ponto de partida.
+          const plannedBlocks = resolvePlannedBlocks(s);
+          const savedBlocks = existingSet?.performed_technique_blocks;
+          const blocks = plannedBlocks
+            ? plannedBlocks.map((planned, blockIndex) => {
+                const saved = savedBlocks?.[blockIndex];
+                return {
+                  weight: saved?.weight ?? planned.weight ?? s.weight ?? "",
+                  repetitions: saved?.repetitions ?? planned.repetitions ?? "",
+                };
+              })
+            : null;
+
           return {
             set_number: s.order,
             // Só séries marcadas como feitas são gravadas com valores (ver
@@ -146,6 +249,8 @@ export const buildExerciseDefaults = (workoutExercises = [], checkin = null) => 
             completed:
               hasValue(existingSet?.performed_weight) ||
               hasValue(existingSet?.performed_repetitions),
+            planned_blocks: plannedBlocks,
+            blocks,
             planned_type: s.type || "",
             planned_repetitions: s.repetitions ?? "",
             planned_rir: s.rir ?? "",

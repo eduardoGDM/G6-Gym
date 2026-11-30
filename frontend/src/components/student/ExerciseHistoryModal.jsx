@@ -4,7 +4,7 @@ import { History } from "lucide-react";
 import { Dialog, DialogCloseButton } from "../ui/dialog";
 import ErrorState from "../loading/ErrorState";
 import exerciseHistoryService from "../../services/ExerciseHistoryService";
-import { formatDate } from "../../lib/format";
+import { formatBlocksSummary, formatDate } from "../../lib/format";
 
 // Quantas sessões por página no modo log. O endpoint tem teto de 20.
 const PER_PAGE = 10;
@@ -29,28 +29,41 @@ const formatNumber = (value) => {
 function HistorySet({ set }) {
   const weight = formatNumber(set.performed_weight);
   const volume = formatNumber(set.volume);
+  // Série em blocos: carga × reps da linha é o resumo; as sub-cargas vêm abaixo.
+  const blocks = formatBlocksSummary(set.performed_technique_blocks);
 
   return (
-    <div className="flex items-baseline gap-3 border-b border-border py-2 last:border-b-0">
-      <span className="w-8 shrink-0 text-[11px] font-semibold text-muted-foreground ficha-mono">
-        S{set.set_number}
-      </span>
-
-      <span className="w-24 shrink-0 truncate text-muted-foreground ficha-label">
-        {set.type || "—"}
-      </span>
-
-      <span className="min-w-0 flex-1 text-[15px] ficha-mono">
-        {hasValue(weight) ? `${weight} kg` : "—"}
-        <span className="text-muted-foreground">
-          {" × "}
-          {hasValue(set.performed_repetitions) ? set.performed_repetitions : "—"}
+    <div className="border-b border-border py-2 last:border-b-0">
+      <div className="flex items-baseline gap-3">
+        <span className="w-8 shrink-0 text-[11px] font-semibold text-muted-foreground ficha-mono">
+          S{set.set_number}
         </span>
-      </span>
 
-      <span className="shrink-0 text-right text-[15px] font-semibold ficha-mono">
-        {hasValue(volume) ? volume : "—"}
-      </span>
+        <span className="w-24 shrink-0 truncate text-muted-foreground ficha-label">
+          {set.type || "—"}
+        </span>
+
+        <span className="min-w-0 flex-1 text-[15px] ficha-mono">
+          {hasValue(weight) ? `${weight} kg` : "—"}
+          <span className="text-muted-foreground">
+            {" × "}
+            {hasValue(set.performed_repetitions)
+              ? set.performed_repetitions
+              : "—"}
+          </span>
+        </span>
+
+        <span className="shrink-0 text-right text-[15px] font-semibold ficha-mono">
+          {hasValue(volume) ? volume : "—"}
+        </span>
+      </div>
+
+      {blocks ? (
+        <p className="mt-0.5 pl-11 text-xs text-muted-foreground ficha-mono">
+          {set.advanced_technique ? `${set.advanced_technique} · ` : ""}
+          {blocks} kg
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -173,7 +186,8 @@ export default function ExerciseHistoryModal({
           ) : null}
           {total !== undefined && total > 0 ? (
             <span className="text-muted-foreground ficha-label">
-              {total} {total === 1 ? "sessão registrada" : "sessões registradas"}
+              {total}{" "}
+              {total === 1 ? "sessão registrada" : "sessões registradas"}
             </span>
           ) : null}
         </div>

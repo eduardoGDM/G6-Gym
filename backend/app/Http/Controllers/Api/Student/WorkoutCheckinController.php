@@ -24,6 +24,11 @@ class WorkoutCheckinController extends Controller
 		'exercises.*.sets.*.performed_repetitions' => 'nullable|integer|min:0',
 		'exercises.*.sets.*.performed_weight' => 'nullable|numeric|min:0',
 		'exercises.*.sets.*.performed_rest_time' => 'nullable|integer|min:0',
+		// Sub-cargas da série em blocos (Cluster, Muscle Round, Rest Pause...):
+		// o executado em cada bloco. Mesmo teto de blocos da prescrição.
+		'exercises.*.sets.*.performed_technique_blocks' => 'nullable|array|max:8',
+		'exercises.*.sets.*.performed_technique_blocks.*.weight' => 'nullable|numeric|min:0',
+		'exercises.*.sets.*.performed_technique_blocks.*.repetitions' => 'nullable|integer|min:0',
 		'exercises.*.sets.*.notes' => 'nullable|string',
 	];
 
@@ -56,8 +61,18 @@ class WorkoutCheckinController extends Controller
 
 		foreach ($request->input('exercises', []) as $exercise) {
 			foreach ($exercise['sets'] ?? [] as $set) {
-				$hasWeight = $filled($set['performed_weight'] ?? null);
-				$hasRepetitions = $filled($set['performed_repetitions'] ?? null);
+				// Série em blocos: cada bloco registrado precisa dos dois valores.
+				foreach ($set['performed_technique_blocks'] ?? [] as $block) {
+					if ($filled($block['weight'] ?? null) !== $filled($block['repetitions'] ?? null)) {
+						throw ValidationException::withMessages([
+							'exercises' => 'Todo bloco registrado precisa de carga e repetições.',
+						]);
+					}
+				}
+
+				$performed = self::resolvePerformedValues($set);
+				$hasWeight = $filled($performed['performed_weight']);
+				$hasRepetitions = $filled($performed['performed_repetitions']);
 
 				if ($hasWeight === $hasRepetitions) {
 					continue;
@@ -68,6 +83,50 @@ class WorkoutCheckinController extends Controller
 				]);
 			}
 		}
+	}
+
+	/**
+	 * Valores executados da série, prontos para gravar.
+	 *
+	 * Série sem blocos: carga e reps vêm direto do payload.
+	 *
+	 * Série com sub-cargas (Cluster 4x4x4 → três blocos): os blocos são a
+	 * fonte da verdade, e carga/reps da série viram o RESUMO deles — a maior
+	 * carga e a soma das reps (100×4 · 100×4 · 90×4 → 100 kg × 12). É esse
+	 * resumo que histórico, evolução, recordes e dashboard leem; o volume real,
+	 * bloco a bloco, sai de WorkoutCheckinExerciseSet::performedVolume().
+	 *
+	 * @return array{performed_weight: mixed, performed_repetitions: mixed, performed_technique_blocks: ?array}
+	 */
+	private static function resolvePerformedValues(array $set): array
+	{
+		$filled = fn ($value) => $value !== null && $value !== '';
+
+		$blocks = collect($set['performed_technique_blocks'] ?? [])
+			->filter(fn ($block) => is_array($block))
+			->map(fn ($block) => [
+				'weight' => $filled($block['weight'] ?? null) ? (float) $block['weight'] : null,
+				'repetitions' => $filled($block['repetitions'] ?? null) ? (int) $block['repetitions'] : null,
+			])
+			->values();
+
+		// Nenhum bloco com valor = série sem sub-cargas registradas.
+		if ($blocks->every(fn ($block) => $block['weight'] === null && $block['repetitions'] === null)) {
+			return [
+				'performed_weight' => $set['performed_weight'] ?? null,
+				'performed_repetitions' => $set['performed_repetitions'] ?? null,
+				'performed_technique_blocks' => null,
+			];
+		}
+
+		$weights = $blocks->pluck('weight')->filter(fn ($weight) => $weight !== null);
+		$repetitions = $blocks->pluck('repetitions')->filter(fn ($reps) => $reps !== null);
+
+		return [
+			'performed_weight' => $weights->isEmpty() ? null : $weights->max(),
+			'performed_repetitions' => $repetitions->isEmpty() ? null : $repetitions->sum(),
+			'performed_technique_blocks' => $blocks->all(),
+		];
 	}
 
 	public function index(Request $request)
@@ -287,6 +346,7 @@ class WorkoutCheckinController extends Controller
 
 		foreach ($workoutExercise->series as $series) {
 			$performed = $performedBySetNumber->get($series->order);
+			$values = self::resolvePerformedValues($performed ?? []);
 
 			WorkoutCheckinExerciseSet::create([
 				'workout_checkin_exercise_id' => $checkinExercise->id,
@@ -294,14 +354,15 @@ class WorkoutCheckinController extends Controller
 				'planned_type' => $series->type,
 				'planned_repetitions' => $series->repetitions,
 				'planned_rir' => $series->rir,
-				'performed_repetitions' => $performed['performed_repetitions'] ?? null,
+				'performed_repetitions' => $values['performed_repetitions'],
 				'planned_weight' => $series->weight,
-				'performed_weight' => $performed['performed_weight'] ?? null,
+				'performed_weight' => $values['performed_weight'],
 				'planned_rest_time' => $series->rest_time,
 				'performed_rest_time' => $performed['performed_rest_time'] ?? null,
 				'planned_cadence' => $series->cadence,
 				'planned_advanced_technique' => $series->advanced_technique,
 				'planned_technique_blocks' => $series->technique_blocks,
+				'performed_technique_blocks' => $values['performed_technique_blocks'],
 				'notes' => $performed['notes'] ?? null,
 			]);
 		}
@@ -398,9 +459,12 @@ class WorkoutCheckinController extends Controller
 				continue;
 			}
 
+			$values = self::resolvePerformedValues($setInput);
+
 			$set->update([
-				'performed_repetitions' => $setInput['performed_repetitions'] ?? null,
-				'performed_weight' => $setInput['performed_weight'] ?? null,
+				'performed_repetitions' => $values['performed_repetitions'],
+				'performed_weight' => $values['performed_weight'],
+				'performed_technique_blocks' => $values['performed_technique_blocks'],
 				'performed_rest_time' => $setInput['performed_rest_time'] ?? null,
 				'notes' => $setInput['notes'] ?? null,
 			]);
