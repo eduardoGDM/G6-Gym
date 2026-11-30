@@ -50,6 +50,9 @@ const WorkoutsNewEdit = lazy(
   () => import("../pages/trainer/Workouts/WorkoutsNewEdit"),
 );
 const WorkoutsShow = lazy(() => import("../pages/trainer/Workouts/WorkoutsShow"));
+const WorkoutsImport = lazy(
+  () => import("../pages/trainer/Workouts/WorkoutsImport"),
+);
 
 export default function AppRoutes() {
   const { user, setUser, isLoading, setLoading } = useAuthStore();
@@ -125,6 +128,7 @@ export default function AppRoutes() {
 
           <Route path="workouts" element={<WorkoutsIndex />} />
           <Route path="workouts/new" element={<WorkoutsNewEdit />} />
+          <Route path="workouts/import" element={<WorkoutsImport />} />
           <Route path="workouts/:id" element={<WorkoutsShow />} />
           <Route path="workouts/:id/edit" element={<WorkoutsNewEdit />} />
 
@@ -175,6 +179,7 @@ export default function AppRoutes() {
 
             <Route path="manage-workouts" element={<WorkoutsIndex />} />
             <Route path="manage-workouts/new" element={<WorkoutsNewEdit />} />
+            <Route path="manage-workouts/import" element={<WorkoutsImport />} />
             <Route path="manage-workouts/:id" element={<WorkoutsShow />} />
             <Route path="manage-workouts/:id/edit" element={<WorkoutsNewEdit />} />
           </Route>

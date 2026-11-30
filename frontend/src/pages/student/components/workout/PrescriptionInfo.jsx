@@ -15,6 +15,8 @@ const TECHNIQUE_DESCRIPTIONS = {
     "Após as séries principais, reduza a carga (30–40%) e realize uma série adicional.",
   Parciais:
     "Após a falha, continue com repetições parciais na faixa de maior tensão.",
+  "Rest Pause":
+    "Ao atingir as reps, descanse 10–15 segundos sem largar o peso e continue buscando a falha.",
 };
 
 // Ordem da prescrição (spec): Tipo → Reps → Carga → RIR → Cadência.

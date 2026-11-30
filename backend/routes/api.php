@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\Trainer\StudentProfileController;
 use App\Http\Controllers\Api\Trainer\WorkoutController;
+use App\Http\Controllers\Api\Trainer\WorkoutImportController;
 use App\Http\Controllers\Api\Trainer\ExerciseController;
 use App\Http\Controllers\Api\Trainer\WorkoutExerciseController;
 use App\Http\Controllers\Api\Trainer\MuscleGroupController;
@@ -19,6 +20,7 @@ use App\Http\Controllers\Api\Trainer\CheckinCommentController;
 use App\Http\Controllers\Api\Trainer\DashboardController as TrainerDashboardController;
 use App\Http\Controllers\Api\Student\WorkoutController as StudentWorkoutController;
 use App\Http\Controllers\Api\Student\ManagedWorkoutController;
+use App\Http\Controllers\Api\Student\ManagedWorkoutImportController;
 use App\Http\Controllers\Api\Student\WorkoutCheckinController;
 use App\Http\Controllers\Api\Student\ExerciseHistoryController;
 use App\Http\Controllers\Api\Student\ExerciseEvolutionController as StudentExerciseEvolutionSelfController;
@@ -58,6 +60,9 @@ Route::middleware('auth:sanctum')->group(function () {
 
 			Route::patch('student-profiles/{id}/workout-management', [StudentProfileController::class, 'updateWorkoutManagement']);
 			Route::apiResource('student-profiles', StudentProfileController::class);
+			// Importação de planilha em PDF: prévia (não grava nada) e confirmação.
+			Route::post('workouts/import/preview', [WorkoutImportController::class, 'preview']);
+			Route::post('workouts/import/confirm', [WorkoutImportController::class, 'confirm']);
 			Route::apiResource('workouts', WorkoutController::class);
 			Route::apiResource('exercises', ExerciseController::class);
 			Route::apiResource('workout-exercises', WorkoutExerciseController::class);
@@ -130,6 +135,9 @@ Route::middleware('auth:sanctum')->group(function () {
 				Route::put('/workout/{id}/exercises', [StudentWorkoutController::class, 'updateExercises']);
 
 				Route::get('/managed-workouts/sheet', [ManagedWorkoutController::class, 'sheet']);
+				// Importação de planilha em PDF: prévia (não grava nada) e confirmação.
+				Route::post('/managed-workouts/import/preview', [ManagedWorkoutImportController::class, 'preview']);
+				Route::post('/managed-workouts/import/confirm', [ManagedWorkoutImportController::class, 'confirm']);
 				Route::apiResource('managed-workouts', ManagedWorkoutController::class);
 				Route::get('/exercises', [ExerciseController::class, 'index']);
 				Route::get('/muscle-groups', [MuscleGroupController::class, 'index']);

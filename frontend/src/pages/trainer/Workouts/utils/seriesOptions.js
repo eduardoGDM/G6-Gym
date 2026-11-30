@@ -22,6 +22,7 @@ export const ADVANCED_TECHNIQUES = [
   "Parciais",
   "Backoff Set",
   "Cluster Set",
+  "Rest Pause",
 ];
 
 // Descrições fixas das técnicas avançadas (definidas pela aplicação, não
@@ -34,6 +35,8 @@ export const ADVANCED_TECHNIQUE_DESCRIPTIONS = {
   "Backoff Set":
     "Após as séries principais, reduza a carga (30–40%) e realize uma série adicional.",
   Parciais: "Após a falha, continue com repetições parciais na faixa de maior tensão.",
+  "Rest Pause":
+    "Ao atingir as reps, descanse 10–15 segundos sem largar o peso e continue buscando a falha.",
 };
 
 export const DEFAULT_SERIES_TYPE = "Válida";

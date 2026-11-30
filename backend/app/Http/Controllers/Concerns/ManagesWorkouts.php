@@ -50,7 +50,7 @@ trait ManagesWorkouts
 		'exercises.*.series.*.rest_time' => 'nullable|integer|min:0',
 		'exercises.*.series.*.rir' => 'nullable|in:0,1,2,3,4,FALHA',
 		'exercises.*.series.*.type' => 'required|in:Aquecimento,Reconhecimento,Válida',
-		'exercises.*.series.*.advanced_technique' => 'nullable|in:Drop Set,Muscle Round,Parciais,Backoff Set,Cluster Set',
+		'exercises.*.series.*.advanced_technique' => 'nullable|in:Drop Set,Muscle Round,Parciais,Backoff Set,Cluster Set,Rest Pause',
 		// Blocos internos da técnica avançada: as mini-séries de um Cluster Set ou
 		// Muscle Round, cada uma com carga e reps próprias. Teto de 8 porque
 		// nenhuma técnica do catálogo passa disso (o Muscle Round, a maior, são 6).

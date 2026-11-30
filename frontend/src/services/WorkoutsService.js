@@ -65,6 +65,32 @@ const workoutsService = {
     return data;
   },
 
+  /**
+   * Lê uma planilha de treino em PDF e devolve a prévia dos treinos, com cada
+   * exercício vinculado ao catálogo ou marcado como novo. Não grava nada.
+   */
+  async previewImport(file, scope = "trainer") {
+    const formData = new FormData();
+    formData.append("file", file);
+
+    const { data } = await sanctumRequest(
+      "post",
+      `${WORKOUTS_ENDPOINT[scope]}/import/preview`,
+      formData,
+    );
+    return data;
+  },
+
+  /** Grava os treinos revisados (e os exercícios novos) numa única operação. */
+  async confirmImport(payload, scope = "trainer") {
+    const { data } = await sanctumRequest(
+      "post",
+      `${WORKOUTS_ENDPOINT[scope]}/import/confirm`,
+      payload,
+    );
+    return data;
+  },
+
   async generateMyWorkoutSheet() {
     const response = await sanctumRequest(
       "get",
