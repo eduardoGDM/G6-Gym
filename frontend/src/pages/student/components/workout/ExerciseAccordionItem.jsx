@@ -274,8 +274,8 @@ export default function ExerciseAccordionItem({
                 prescriptionKeys={perSet}
                 lastSet={lastSetByNumber.get(set.set_number)}
                 onToggle={(target) => onToggleSet(index, target)}
-                onWeightChange={(target, previous, next) =>
-                  onWeightChange(index, target, previous, next)
+                onWeightChange={(target, previous, next, blockIndex) =>
+                  onWeightChange(index, target, previous, next, blockIndex)
                 }
                 onOpenHistory={onOpenHistory}
               />

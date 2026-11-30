@@ -136,9 +136,9 @@ class PersonalRecordEvaluator implements AchievementEvaluator
 			->filter(fn ($set) => (int) round(((float) $set->performed_weight) * 100) === $bestWeightCents)
 			->max(fn ($set) => (int) $set->performed_repetitions);
 
-		$bestVolume = $valid->max(
-			fn ($set) => ((float) $set->performed_weight) * ((int) $set->performed_repetitions)
-		);
+		// Volume real da série: com sub-cargas (Cluster, Muscle Round...), somado
+		// bloco a bloco em vez de "maior carga × total de reps".
+		$bestVolume = $valid->max(fn ($set) => $set->performedVolume());
 
 		return [
 			'weight' => $bestWeight,

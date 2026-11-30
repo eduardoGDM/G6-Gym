@@ -26,14 +26,40 @@ export const checkinSetSchema = yup.object({
   // botão de marcar (ver canCompleteSet); isto é a rede para rascunho local de
   // versão antiga, que o normalizeDraft marca como concluído sem exigir valores.
   completed: yup.boolean().nullable().notRequired(),
-  performed_weight: optionalNumber(0).when("completed", {
-    is: true,
+  // Série em blocos (sub-cargas) é registrada bloco a bloco: carga e reps da
+  // série só são exigidas quando ela NÃO tem blocos.
+  performed_weight: optionalNumber(0).when(["completed", "blocks"], {
+    is: (completed, blocks) => completed && !blocks?.length,
     then: (schema) => schema.required("Informe a carga da série feita"),
   }),
-  performed_repetitions: optionalNumber(0).when("completed", {
-    is: true,
+  performed_repetitions: optionalNumber(0).when(["completed", "blocks"], {
+    is: (completed, blocks) => completed && !blocks?.length,
     then: (schema) => schema.required("Informe as repetições da série feita"),
   }),
+  blocks: yup
+    .array()
+    .of(
+      yup.object({
+        weight: optionalNumber(0),
+        repetitions: optionalNumber(0),
+      }),
+    )
+    .nullable()
+    .notRequired()
+    .test(
+      "blocks-complete",
+      "Informe carga e repetições de todos os blocos",
+      function (blocks) {
+        if (!this.parent?.completed || !blocks?.length) return true;
+        return blocks.every(
+          (block) =>
+            block?.weight !== undefined &&
+            block?.weight !== null &&
+            block?.repetitions !== undefined &&
+            block?.repetitions !== null,
+        );
+      },
+    ),
   performed_rest_time: optionalNumber(0),
   notes: yup.string().trim().nullable().notRequired(),
 });

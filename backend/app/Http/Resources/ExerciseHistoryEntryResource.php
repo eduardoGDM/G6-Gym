@@ -22,11 +22,13 @@ class ExerciseHistoryEntryResource extends JsonResource
 			'type' => $set->planned_type,
 			'performed_repetitions' => $set->performed_repetitions,
 			'performed_weight' => $set->performed_weight,
-			'volume' => self::volume($set->performed_weight, $set->performed_repetitions),
+			// Volume real: com sub-cargas, somado bloco a bloco.
+			'volume' => $set->performedVolume(),
 			'rir' => $set->planned_rir,
 			'cadence' => $set->planned_cadence,
 			'advanced_technique' => $set->planned_advanced_technique,
 			'technique_blocks' => $set->planned_technique_blocks,
+			'performed_technique_blocks' => $set->performed_technique_blocks,
 			'notes' => $set->notes,
 		])->values();
 
@@ -41,18 +43,5 @@ class ExerciseHistoryEntryResource extends JsonResource
 			// é diferente de "moveu zero".
 			'total_volume' => $volumes->isEmpty() ? null : $volumes->sum(),
 		];
-	}
-
-	/**
-	 * Volume de uma série: carga × repetições. Nulo quando falta qualquer um dos
-	 * dois — sem os dois não há volume a reportar.
-	 */
-	private static function volume($weight, $repetitions): ?float
-	{
-		if ($weight === null || $repetitions === null) {
-			return null;
-		}
-
-		return (float) $weight * (int) $repetitions;
 	}
 }

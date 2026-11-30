@@ -11,7 +11,7 @@ import ErrorState from "../../components/loading/ErrorState";
 import { useConfirmDialog } from "../../hooks/useConfirmDialog";
 import { cn } from "../../lib/utils";
 import workoutCheckinsService from "../../services/WorkoutCheckinsService";
-import { formatDate } from "../../lib/format";
+import { formatBlocksSummary, formatDate, setVolume } from "../../lib/format";
 
 // A exclusão é definitiva e o check-in alimenta histórico, evolução e streak —
 // por isso o aluno revalida tudo que perde antes de confirmar.
@@ -39,10 +39,8 @@ function sessionTotals(checkin) {
   exercises.forEach((item) => {
     (item.sets || []).forEach((set) => {
       sets += 1;
-
-      if (set.performed_weight != null && set.performed_repetitions != null) {
-        volume += Number(set.performed_weight) * Number(set.performed_repetitions);
-      }
+      // Com sub-cargas, o volume é somado bloco a bloco.
+      volume += setVolume(set) ?? 0;
     });
   });
 
@@ -134,6 +132,17 @@ function ExerciseSheet({ item, delay }) {
                   <SetValue value={set.performed_repetitions} />
                   <SetValue value={set.performed_rest_time} unit="s" />
                 </div>
+
+                {/* Série em blocos: carga e reps acima são o resumo (maior
+                    carga, soma das reps); aqui, cada sub-carga. */}
+                {formatBlocksSummary(set.performed_technique_blocks) ? (
+                  <p className="mt-1 text-xs text-muted-foreground ficha-mono">
+                    {set.planned_advanced_technique
+                      ? `${set.planned_advanced_technique} · `
+                      : ""}
+                    {formatBlocksSummary(set.performed_technique_blocks)} kg
+                  </p>
+                ) : null}
 
                 {set.notes ? (
                   <p className="mt-1.5 text-sm text-muted-foreground">
