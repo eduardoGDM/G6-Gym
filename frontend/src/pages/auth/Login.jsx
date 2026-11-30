@@ -79,7 +79,7 @@ export default function Login() {
     try {
       setLoading(true);
 
-      await authService.login(formData);
+      await authService.login({ ...formData, remember: rememberMe });
 
       const userData = await authService.me();
 

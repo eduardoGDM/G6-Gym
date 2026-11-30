@@ -15,10 +15,14 @@ class AuthController extends Controller
 
 	public function login(Request $request)
 	{
-		$credentials = $request->validate([
+		$request->validate([
 			'email' => 'required|email',
 			'password' => 'required',
+			'remember' => 'sometimes|boolean',
 		]);
+
+		// Só e-mail e senha vão para Auth::attempt: "remember" é opção, não credencial.
+		$credentials = $request->only('email', 'password');
 
 		$throttleKey = Str::lower($credentials['email']) . '|' . $request->ip();
 
@@ -28,7 +32,9 @@ class AuthController extends Controller
 			], 429);
 		}
 
-		if (!Auth::attempt($credentials)) {
+		// "Lembrar-me": o Laravel grava o cookie remember_web_* (longa duração), que
+		// reautentica o usuário quando a sessão de SESSION_LIFETIME minutos expira.
+		if (!Auth::attempt($credentials, $request->boolean('remember'))) {
 			RateLimiter::hit($throttleKey, self::LOGIN_DECAY_SECONDS);
 
 			return response()->json([
