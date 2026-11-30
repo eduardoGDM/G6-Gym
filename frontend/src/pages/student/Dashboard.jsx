@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, FileUp } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 import PageContainer from "../../components/common/PageContainer";
@@ -151,6 +151,7 @@ function WeekStrip({ days, loading }) {
 export default function Dashboard() {
   const navigate = useNavigate();
   const { user } = useAuthStore();
+  const canManageWorkouts = user?.student_profile?.can_manage_workouts === true;
   const now = new Date();
 
   const { data: summary } = useQuery({
@@ -283,6 +284,21 @@ export default function Dashboard() {
               </span>
               <ArrowRight className="h-5 w-5 shrink-0" aria-hidden="true" />
             </button>
+
+            {/* Importar a planilha do personal (PDF) — só com autogestão. */}
+            {canManageWorkouts ? (
+              <button
+                type="button"
+                onClick={() => navigate("/student/manage-workouts/import")}
+                className="mt-3 flex min-h-12 w-full max-w-[470px] animate-rise items-center justify-between gap-6 border-2 border-foreground px-6 py-3 transition-colors duration-200 hover:bg-foreground hover:text-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                style={{ animationDelay: "400ms" }}
+              >
+                <span className="text-left text-xs font-semibold uppercase tracking-[0.18em] ficha-mono">
+                  Importar treino (PDF)
+                </span>
+                <FileUp className="h-4 w-4 shrink-0" aria-hidden="true" />
+              </button>
+            ) : null}
           </div>
 
           {/* ── Últimos treinos, em pauta de caderno ───────────────── */}

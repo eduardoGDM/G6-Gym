@@ -22,6 +22,9 @@ class WorkoutCheckinExerciseSetResource extends JsonResource
 			'performed_rest_time' => $this->performed_rest_time,
 			'planned_cadence' => $this->planned_cadence,
 			'planned_advanced_technique' => $this->planned_advanced_technique,
+			// Mini-séries internas da técnica (Cluster Set, Muscle Round...), como
+			// prescritas no dia do treino. Nulo quando a série não usa blocos.
+			'planned_technique_blocks' => $this->planned_technique_blocks,
 			'notes' => $this->notes,
 		];
 	}

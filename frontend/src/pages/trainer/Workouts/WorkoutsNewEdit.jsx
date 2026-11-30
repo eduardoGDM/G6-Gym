@@ -45,6 +45,10 @@ const mapSeriesFromApi = (series = []) =>
       rir: item.rir ?? "",
       type: item.type || DEFAULT_SERIES_TYPE,
       advanced_technique: item.advanced_technique || "",
+      // O formulário ainda não edita os blocos internos da técnica (Cluster,
+      // Muscle Round...): eles só são repassados, para que salvar o treino não
+      // apague os blocos vindos da importação de PDF.
+      technique_blocks: item.technique_blocks ?? null,
       cadence: item.cadence || "",
       duration: item.duration ?? "",
       notes: item.notes || "",
@@ -59,6 +63,8 @@ const mapSeriesToPayload = (series = []) =>
     rir: emptyToNull(item.rir),
     type: item.type || DEFAULT_SERIES_TYPE,
     advanced_technique: emptyToNull(item.advanced_technique),
+    // Sem técnica, os blocos não fazem sentido e são descartados.
+    technique_blocks: item.advanced_technique ? (item.technique_blocks ?? null) : null,
     cadence: emptyToNull(item.cadence),
     duration: emptyToNull(item.duration),
     notes: emptyToNull(item.notes),

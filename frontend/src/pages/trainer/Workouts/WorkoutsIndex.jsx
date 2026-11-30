@@ -7,6 +7,7 @@ import {
   Dumbbell,
   Eye,
   FileText,
+  FileUp,
   Pause,
   Pencil,
   Play,
@@ -264,6 +265,15 @@ export default function WorkoutsIndex() {
               {generatingSheet ? "Gerando..." : "Gerar planilha"}
             </Button>
           ) : null}
+
+          <Button
+            variant="outline"
+            className="w-full md:w-auto"
+            onClick={() => navigate(`${basePath}/import`)}
+          >
+            <FileUp className="h-4 w-4" />
+            Importar PDF
+          </Button>
 
           <Button
             className="w-full md:w-auto"

@@ -26,6 +26,7 @@ class ExerciseHistoryEntryResource extends JsonResource
 			'rir' => $set->planned_rir,
 			'cadence' => $set->planned_cadence,
 			'advanced_technique' => $set->planned_advanced_technique,
+			'technique_blocks' => $set->planned_technique_blocks,
 			'notes' => $set->notes,
 		])->values();
 
