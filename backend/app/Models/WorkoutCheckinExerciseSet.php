@@ -25,12 +25,14 @@ class WorkoutCheckinExerciseSet extends Model
 		'performed_rest_time',
 		'planned_cadence',
 		'planned_advanced_technique',
+		'planned_technique_blocks',
 		'notes',
 	];
 
 	protected $casts = [
 		'planned_weight' => 'decimal:2',
 		'performed_weight' => 'decimal:2',
+		'planned_technique_blocks' => 'array',
 	];
 
 	public function workoutCheckinExercise(): BelongsTo

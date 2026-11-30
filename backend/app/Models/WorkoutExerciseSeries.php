@@ -21,6 +21,7 @@ class WorkoutExerciseSeries extends Model
 		'rir',
 		'type',
 		'advanced_technique',
+		'technique_blocks',
 		'cadence',
 		'duration',
 		'notes',
@@ -28,6 +29,9 @@ class WorkoutExerciseSeries extends Model
 
 	protected $casts = [
 		'weight' => 'decimal:2',
+		// Lista ordenada de `{weight, repetitions}` — as mini-séries internas de
+		// uma técnica avançada (Cluster Set, Muscle Round, Drop Set...).
+		'technique_blocks' => 'array',
 	];
 
 	public function workoutExercise(): BelongsTo

@@ -301,6 +301,7 @@ class WorkoutCheckinController extends Controller
 				'performed_rest_time' => $performed['performed_rest_time'] ?? null,
 				'planned_cadence' => $series->cadence,
 				'planned_advanced_technique' => $series->advanced_technique,
+				'planned_technique_blocks' => $series->technique_blocks,
 				'notes' => $performed['notes'] ?? null,
 			]);
 		}
